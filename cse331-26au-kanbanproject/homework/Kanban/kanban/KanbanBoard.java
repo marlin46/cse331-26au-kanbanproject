@@ -1,7 +1,7 @@
 package kanban;
-
 import java.util.List;
 import java.util.NoSuchElementException;
+import kanban.PriorityItems.Priority;
 
 /**
  * A *mutable* Kanban board that manages an ordered sequence of workflow columns

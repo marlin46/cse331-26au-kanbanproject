@@ -1,10 +1,6 @@
 package kanban;
-
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+import kanban.PriorityItems.Priority;
 
 /**
  * Mutable implementation of the KanbanBoard ADT.
@@ -90,7 +86,7 @@ public class KanbanBoardImpl implements KanbanBoard {
       throw new IllegalArgumentException("name cannot be null or blank");
     if(columns.containsKey(name))
       throw new IllegalArgumentException(name + " is the name of an existing column on this board");
-    columns.put(name, new PriorityColumn<>());
+    columns.put(name, new PriorityColumnImpl(name));
     checkRep();
   }
 
@@ -184,7 +180,7 @@ public class KanbanBoardImpl implements KanbanBoard {
       throw new IllegalArgumentException("priority is null");
     if(!(columns.containsKey(columnName)))
       throw new NoSuchElementException("no column with columnName " + columnName + " exists on the board");
-    Card c = new Card.Builder(this.nextCardId, title, priority).description(description).build();
+    Card c = new CardImpl.Builder(this.nextCardId, title, priority).description(description).build();
     PriorityColumn p = columns.get(columnName);
     p.addCard(c);
     checkRep();

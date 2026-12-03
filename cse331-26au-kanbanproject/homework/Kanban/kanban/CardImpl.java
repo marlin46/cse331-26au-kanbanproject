@@ -1,6 +1,6 @@
 package kanban;
-
 import java.util.Objects;
+import kanban.PriorityItems.Priority;
 
 /**
  * Immutable implementation of the Card ADT.

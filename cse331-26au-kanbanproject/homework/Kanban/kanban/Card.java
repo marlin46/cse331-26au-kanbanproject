@@ -1,4 +1,5 @@
 package kanban;
+import kanban.PriorityItems.Priority;
 
 /**
  * An *immutable* task card on a Kanban board.
