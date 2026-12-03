@@ -82,7 +82,7 @@ public class BoardHistoryImpl implements BoardHistory {
     if (newState == null) {
       throw new IllegalArgumentException("newState cannot be null");
     }
-    undoStack.push(current);
+    undoStack.push(current.copy());
     current = newState.copy();
     redoStack.clear();
     checkRep();
@@ -137,7 +137,7 @@ public class BoardHistoryImpl implements BoardHistory {
     if (!canUndo()) {
       throw new NoSuchElementException("Can't undo");
     }
-    redoStack.push(current);
+    redoStack.push(current.copy());
     current = undoStack.pop();
     checkRep();
     return current.copy();
@@ -159,7 +159,7 @@ public class BoardHistoryImpl implements BoardHistory {
     if (!canRedo()) {
       throw new NoSuchElementException("Can't redo");
     }
-    undoStack.push(current);
+    undoStack.push(current.copy());
     current = redoStack.pop();
     checkRep();
     return current.copy();

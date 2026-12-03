@@ -154,13 +154,15 @@ public final class CardImpl implements Card {
 
   @Override
   public boolean equals(Object o) {
-    if (!(o instanceof CardImpl other)) {
+    if(this == o)
+      return true;
+    if (!(o instanceof Card other)) {
       return false;
     }
-    return this.id == other.id
-        && this.title.equals(other.title)
-        && this.description.equals(other.description)
-        && this.priority == other.priority;
+    return this.id == other.getId()
+    && this.title.equals(other.getTitle())
+    && this.description.equals(other.getDescription())
+    && this.priority.equals(other.getPriority());
   }
 
   @Override

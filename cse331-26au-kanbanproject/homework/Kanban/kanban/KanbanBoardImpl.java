@@ -108,22 +108,56 @@ public class KanbanBoardImpl implements KanbanBoard {
    * @throws NoSuchElementException if no column named oldName exists on
    *         this board, leaving this unchanged
    */
-  @Override
-  public void renameColumn(String oldName, String newName) {
-    // TODO: Implement renameColumn while preserving LinkedHashMap column order, then call checkRep()
+@Override
+public void renameColumn(String oldName, String newName) {
+
     checkRep();
-    if(oldName == null)
-      throw new IllegalArgumentException("oldName is null");
-    if(newName == null)
-      throw new IllegalArgumentException("newName is null");
-    if(!columns.containsKey(oldName))
-      throw new NoSuchElementException("oldName " + oldName + " doesn't exist on this board");
-    PriorityColumn columnToPut = columns.get(oldName);
-    removeColumn(oldName);
-    columns.put(newName, columnToPut);
+
+    if (oldName == null) {
+        throw new IllegalArgumentException("oldName is null");
+    }
+
+    if (newName == null || newName.isBlank()) {
+        throw new IllegalArgumentException("newName is null or blank");
+    }
+
+    if (!columns.containsKey(oldName)) {
+        throw new NoSuchElementException(
+            "oldName " + oldName + " doesn't exist on this board");
+    }
+
+    if (oldName.equals(newName)) {
+        return;
+    }
+
+    if (columns.containsKey(newName)) {
+        throw new IllegalArgumentException(
+            "newName " + newName + " already exists on this board");
+    }
+
+    LinkedHashMap<String, PriorityColumn> renamed =
+        new LinkedHashMap<>();
+
+    for (Map.Entry<String, PriorityColumn> entry : columns.entrySet()) {
+
+        if (entry.getKey().equals(oldName)) {
+
+            PriorityColumn column = entry.getValue();
+            column.rename(newName);
+
+            renamed.put(newName, column);
+
+        } else {
+
+            renamed.put(entry.getKey(), entry.getValue());
+
+        }
+    }
+    columns.clear();
+    columns.putAll(renamed);
+
     checkRep();
-    
-  }
+}
 
   /**
    * Removes the column with the specified name (along with any cards inside it)
@@ -183,8 +217,8 @@ public class KanbanBoardImpl implements KanbanBoard {
     Card c = new CardImpl.Builder(this.nextCardId, title, priority).description(description).build();
     PriorityColumn p = columns.get(columnName);
     p.addCard(c);
-    checkRep();
     nextCardId++;
+    checkRep();
     return c;
   }
 
@@ -252,6 +286,11 @@ public class KanbanBoardImpl implements KanbanBoard {
     PriorityColumn targetCol = columns.get(targetColumnName);
     for (PriorityColumn p : columns.values()) {
       if (p.containsCard(cardId)) {
+        if(p == targetCol){
+          checkRep();
+          return;
+        }
+
         Card cardToMove = p.removeCard(cardId);
         targetCol.addCard(cardToMove);
         checkRep();

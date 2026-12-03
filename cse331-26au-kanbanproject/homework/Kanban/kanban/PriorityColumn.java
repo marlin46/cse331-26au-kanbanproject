@@ -33,6 +33,20 @@ public interface PriorityColumn {
   public String getName();
 
   /**
+ * Renames this column without changing its cards or their ordering.
+ *
+ * @param newName the new name for this column; must be non-null and non-blank
+ * @modifies this
+ * @effects updates this column so that getName().equals(newName), while
+ * preserving all cards currently contained in the column and their
+ * priority-sorted order
+ *
+ * @throws IllegalArgumentException if newName is null or blank,
+ * leaving this column unchanged
+ */
+public void rename(String newName);
+
+  /**
    * Inserts a card into this column in its proper priority-sorted position.
    *
    * @param card the card to add; must be non-null and must not have an id

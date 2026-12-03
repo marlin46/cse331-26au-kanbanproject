@@ -30,7 +30,7 @@ public class PriorityColumnImpl implements PriorityColumn {
       }
   };
 
-  private final String name;
+  private String name;
   private final Set<Card> cards;
 
   /**
@@ -58,6 +58,32 @@ public class PriorityColumnImpl implements PriorityColumn {
       }
       prev = curr;
     }
+  }
+
+  /**
+   * Renames this column without changing its cards or their ordering.
+   *
+   * @param newName the new name for this column; must be non-null and non-blank
+   * @modifies this
+   * @effects updates this column so that getName().equals(newName), while
+   * preserving all cards currently contained in the column and their
+   * priority-sorted order
+   *
+   * @throws IllegalArgumentException if newName is null or blank,
+   * leaving this column unchanged
+   */
+  @Override
+  public void rename(String newName) {
+      checkRep();
+
+      if (newName == null || newName.isBlank()) {
+          throw new IllegalArgumentException(
+              "newName cannot be null or blank");
+      }
+
+      this.name = newName;
+
+      checkRep();
   }
 
   /**
@@ -104,7 +130,7 @@ public class PriorityColumnImpl implements PriorityColumn {
     checkRep();
     if(card == null)
       throw new IllegalArgumentException("card cannot be null");
-    if(containsCard(card.getId()) == true)
+    if(containsCard(card.getId()))
       throw new IllegalArgumentException("card cannot have duplicate id");
     this.cards.add(card);
     checkRep();
