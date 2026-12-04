@@ -2,53 +2,34 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Counter</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kanban Board</title>
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <h1>Counter</h1>
-
-    <p id="message"></p>
-
-    <!-- The app has three pages, and exactly one is visible at a time. The
-         counter page leads to the settings page, and each value in "Values Seen"
-         leads to the value page. Each of those has a Back button. index.js does
-         the switching. -->
-    <div id="counter-page">
+    <header class="page-header">
         <div>
-            <button id="settings-btn">Settings</button>
+            <p class="eyebrow">CSE 331</p>
+            <h1>Kanban Board</h1>
+            <p class="page-description">Organize work, one card at a time.</p>
         </div>
-
-        <p>Count: <span id="count">0</span></p>
-
-        <div>
-            <button id="increment-btn">Increment</button>
-            <button id="decrement-btn">Decrement</button>
+        <div class="toolbar" aria-label="Board actions">
+            <button id="add-column-btn" class="button button-primary" type="button">
+                + Add Column
+            </button>
+            <button id="undo-btn" class="button button-secondary" type="button">
+                Undo
+            </button>
+            <button id="redo-btn" class="button button-secondary" type="button">
+                Redo
+            </button>
         </div>
-        <p>Each press changes the count by <span id="step">1</span>.</p>
+    </header>
 
-        <h2>Values Seen</h2>
-        <div id="seen-numbers"></div>
-    </div>
-
-    <div id="settings-page" hidden>
-        <button id="settings-back-btn">Back</button>
-
-        <h2>Settings</h2>
-        <div id="settings-controls">
-            <label>Step: <input id="step-input" name="step"></label>
-            <button id="settings-save-btn">Save</button>
-        </div>
-    </div>
-
-    <div id="value-page" hidden>
-        <button id="value-back-btn">Back</button>
-
-        <h2>The value <span id="value-number"></span></h2>
-        <p>The count has been this value <span id="value-times"></span> time(s).</p>
-
-        <button id="goto-btn">Set the count to this value</button>
-    </div>
+    <main>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <section id="board" class="board" aria-label="Kanban board"></section>
+    </main>
 
     <script src="/index.js"></script>
 </body>

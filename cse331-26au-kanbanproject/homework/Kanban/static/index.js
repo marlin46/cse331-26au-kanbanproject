@@ -1,210 +1,295 @@
-// Find the parts of the page that this file changes.
+const boardEl = document.getElementById('board');
 const messageEl = document.getElementById('message');
+const addColumnBtn = document.getElementById('add-column-btn');
+const undoBtn = document.getElementById('undo-btn');
+const redoBtn = document.getElementById('redo-btn');
+let draggedCardId = null;
 
-const counterPage = document.getElementById('counter-page');
-const settingsPage = document.getElementById('settings-page');
-const valuePage = document.getElementById('value-page');
-
-const settingsBtn = document.getElementById('settings-btn');
-const settingsBackBtn = document.getElementById('settings-back-btn');
-const valueBackBtn = document.getElementById('value-back-btn');
-
-const countEl = document.getElementById('count');
-const stepEl = document.getElementById('step');
-const incrementBtn = document.getElementById('increment-btn');
-const decrementBtn = document.getElementById('decrement-btn');
-const seenNumbersEl = document.getElementById('seen-numbers');
-
-const stepInput = document.getElementById('step-input');
-const settingsSaveBtn = document.getElementById('settings-save-btn');
-
-const valueNumberEl = document.getElementById('value-number');
-const valueTimesEl = document.getElementById('value-times');
-const gotoBtn = document.getElementById('goto-btn');
-
-// The value the value page is showing, which its button sends to the server.
-let shownValue = null;
-
-function showMessage(message) {
+function showMessage(message, isError) {
     messageEl.textContent = message || '';
+    messageEl.classList.toggle('message-error', Boolean(isError));
 }
 
-// The app has three pages, and exactly one is visible at a time. The hidden
-// property is what makes an element appear or disappear.
-function showOnly(page) {
-    counterPage.hidden = page !== counterPage;
-    settingsPage.hidden = page !== settingsPage;
-    valuePage.hidden = page !== valuePage;
+function makeButton(text, className, onClick, type) {
+    const button = document.createElement('button');
+    button.type = type || 'button';
+    button.className = className;
+    button.textContent = text;
+    button.addEventListener('click', onClick);
+    return button;
 }
 
-// A button made by code, for something that is only known once the server has
-// answered. The function runs when it is clicked.
-function makeButton(text, onClick) {
-    const buttonEl = document.createElement('button');
-    buttonEl.textContent = text;
-    buttonEl.addEventListener('click', onClick);
-    return buttonEl;
-}
-
-// Asks the server for data. If that fails, shows why and returns null.
-async function getJson(path) {
-    let response;
+async function readJsonResponse(response) {
     let data;
     try {
-        response = await fetch(path);
         data = await response.json();
-    } catch (err) {
-        showMessage('Could not reach server: ' + err);
-        return null;
+    } catch (error) {
+        throw new Error('The server returned an invalid response.');
     }
 
     if (!response.ok || data.status !== 'SUCCESS') {
-        showMessage(data.message || 'Request failed.');
-        return null;
+        throw new Error(data.message || 'The request failed.');
     }
     return data;
 }
 
-// Sends the fields to path. If that fails, shows why and returns null.
-// A request that has nothing to send, such as Increment, passes {} for the fields.
 async function postFields(path, fields) {
-    let response;
-    let data;
     try {
-        response = await fetch(path, {
+        const response = await fetch(path, {
             method: 'POST',
             body: new URLSearchParams(fields),
         });
-        data = await response.json();
-    } catch (err) {
-        showMessage('Could not reach server: ' + err);
-        return null;
-    }
-
-    if (!response.ok || data.status !== 'SUCCESS') {
-        showMessage(data.message || 'Request failed.');
-        return null;
-    }
-    return data;
-}
-
-// ---- The counter page ----
-
-// Draws the counter. Each value seen is a button that opens the page about that
-// value.
-function renderState(data) {
-    countEl.textContent = data.count;
-    stepEl.textContent = data.step;
-
-    const listEl = document.createElement('ul');
-    for (const number of data.seen_numbers) {
-        const itemEl = document.createElement('li');
-        itemEl.appendChild(
-            makeButton(number, () => handleValueClick(number)));
-        listEl.appendChild(itemEl);
-    }
-    seenNumbersEl.textContent = '';
-    seenNumbersEl.appendChild(listEl);
-}
-
-async function showCounterPage() {
-    const data = await getJson('/api/state');
-    if (!data) {
-        return;
-    }
-    renderState(data);
-    showOnly(counterPage);
-}
-
-// ---- The settings page ----
-
-// The step field starts out showing the step the server has now.
-async function showSettingsPage() {
-    const data = await getJson('/api/state');
-    if (!data) {
-        return;
-    }
-    stepInput.value = data.step;
-    showOnly(settingsPage);
-}
-
-// ---- The value page ----
-
-// Which value to show is part of the URL, as a query parameter, because a GET
-// request has no body. encodeURIComponent makes any text safe to put there.
-async function showValuePage(number) {
-    const data = await getJson('/api/value?n=' + encodeURIComponent(number));
-    if (!data) {
-        return;
-    }
-    valueNumberEl.textContent = data.value;
-    valueTimesEl.textContent = data.times_seen;
-    shownValue = data.value;
-    showOnly(valuePage);
-}
-
-// ---- What happens when the user does something ----
-
-function handleSettingsClick() {
-    showMessage('');
-    showSettingsPage();
-}
-
-function handleValueClick(number) {
-    showMessage('');
-    showValuePage(number);
-}
-
-// Both the settings page and the value page have a Back button, and both go back
-// to the counter page.
-function handleBack() {
-    showMessage('');
-    showCounterPage();
-}
-
-async function handleIncrement() {
-    const data = await postFields('/api/inc', {});
-    if (data) {
-        renderState(data);
-        showMessage(data.message);
+        const data = await readJsonResponse(response);
+        const refreshed = await loadBoard();
+        if (refreshed) {
+            showMessage(data.message);
+        }
+    } catch (error) {
+        showMessage(error.message || 'Could not reach the server.', true);
     }
 }
 
-async function handleDecrement() {
-    const data = await postFields('/api/dec', {});
-    if (data) {
-        renderState(data);
-        showMessage(data.message);
+async function loadBoard() {
+    try {
+        const response = await fetch('/api/board');
+        const data = await readJsonResponse(response);
+        renderBoard(data);
+        return true;
+    } catch (error) {
+        showMessage(error.message || 'Could not reach the server.', true);
+        return false;
     }
 }
 
-// Sends the step the user typed to the server. If the server rejects it, its
-// message says why.
-async function handleSettingsSave() {
-    const data = await postFields('/api/settings', {step: stepInput.value});
-    if (data) {
-        renderState(data);
-        showMessage(data.message);
+function renderBoard(data) {
+    boardEl.textContent = '';
+    undoBtn.disabled = !data.canUndo;
+    redoBtn.disabled = !data.canRedo;
+
+    for (const column of data.columns) {
+        const columnEl = document.createElement('section');
+        columnEl.className = 'board-column';
+        columnEl.addEventListener('dragover', (event) => {
+            event.preventDefault();
+            if (draggedCardId !== null) {
+                columnEl.classList.add('column-drop-target');
+            }
+        });
+        columnEl.addEventListener('dragleave', (event) => {
+            if (!columnEl.contains(event.relatedTarget)) {
+                columnEl.classList.remove('column-drop-target');
+            }
+        });
+        columnEl.addEventListener('drop', (event) => {
+            event.preventDefault();
+            columnEl.classList.remove('column-drop-target');
+            if (draggedCardId !== null) {
+                postFields('/api/cards/move', {
+                    cardId: draggedCardId,
+                    targetColumn: column.name,
+                });
+            }
+        });
+
+        const heading = document.createElement('div');
+        heading.className = 'column-heading';
+        const title = document.createElement('h2');
+        title.textContent = column.name;
+        const columnActions = document.createElement('div');
+        columnActions.className = 'column-actions';
+        columnActions.append(
+            makeButton('Rename', 'button button-small button-secondary', () => {
+                const newName = window.prompt('New column name:', column.name);
+                if (newName !== null && newName.trim()) {
+                    postFields('/api/columns/rename', {
+                        oldName: column.name,
+                        newName: newName.trim(),
+                    });
+                }
+            }),
+            makeButton('Delete', 'button button-small button-danger', () => {
+                if (window.confirm(`Delete the "${column.name}" column and its cards?`)) {
+                    postFields('/api/columns/remove', {name: column.name});
+                }
+            })
+        );
+        heading.append(title, columnActions);
+
+        const cardsEl = document.createElement('div');
+        cardsEl.className = 'card-list';
+        if (column.cards.length === 0) {
+            const emptyMessage = document.createElement('p');
+            emptyMessage.className = 'empty-column';
+            emptyMessage.textContent = 'No cards yet';
+            cardsEl.appendChild(emptyMessage);
+        } else {
+            for (const card of column.cards) {
+                cardsEl.appendChild(makeCard(card, column.name, data.columns));
+            }
+        }
+
+        const addCardBtn = makeButton(
+            '+ Add Card',
+            'add-card-button',
+            () => showCardForm(columnEl, column.name)
+        );
+        columnEl.append(heading, cardsEl, addCardBtn);
+        boardEl.appendChild(columnEl);
+    }
+
+    if (data.columns.length === 0) {
+        const emptyBoard = document.createElement('p');
+        emptyBoard.className = 'empty-board';
+        emptyBoard.textContent = 'Your board is empty. Add a column to get started.';
+        boardEl.appendChild(emptyBoard);
     }
 }
 
-// Sends the value the page is showing, so the user does not have to type it.
-// When it works, the count has changed, so go back to the counter page to show it.
-async function handleGotoClick() {
-    const data = await postFields('/api/goto', {value: shownValue});
-    if (data) {
-        await showCounterPage();
-        showMessage(data.message);
+function makeCard(card, currentColumn, columns) {
+    const cardEl = document.createElement('article');
+    cardEl.className = 'task-card';
+    cardEl.draggable = true;
+    cardEl.addEventListener('dragstart', (event) => {
+        draggedCardId = card.id;
+        event.dataTransfer.setData('text/plain', String(card.id));
+        event.dataTransfer.effectAllowed = 'move';
+    });
+    cardEl.addEventListener('dragend', () => {
+        draggedCardId = null;
+        document.querySelectorAll('.column-drop-target').forEach((columnEl) => {
+            columnEl.classList.remove('column-drop-target');
+        });
+    });
+
+    const cardTop = document.createElement('div');
+    cardTop.className = 'card-top';
+    const priority = document.createElement('span');
+    priority.className = `priority priority-${card.priority.toLowerCase()}`;
+    priority.textContent = card.priority;
+
+    const cardActions = document.createElement('div');
+    cardActions.className = 'card-actions';
+    cardActions.append(
+        makeButton('Edit', 'text-button', () => showEditForm(cardEl, card)),
+        makeButton('Delete', 'text-button text-button-danger', () => {
+            if (window.confirm(`Delete "${card.title}"?`)) {
+                postFields('/api/cards/delete', {cardId: card.id});
+            }
+        })
+    );
+    cardTop.append(priority, cardActions);
+
+    const title = document.createElement('h3');
+    title.className = 'card-title';
+    title.textContent = card.title;
+    const description = document.createElement('p');
+    description.className = 'card-description';
+    description.textContent = card.description || 'No description';
+    cardEl.append(cardTop, title, description);
+
+    const otherColumns = columns.filter((column) => column.name !== currentColumn);
+    if (otherColumns.length > 0) {
+        const moveForm = document.createElement('form');
+        moveForm.className = 'move-form';
+        const columnSelect = document.createElement('select');
+        columnSelect.setAttribute('aria-label', `Move ${card.title} to a column`);
+        for (const column of otherColumns) {
+            const option = document.createElement('option');
+            option.value = column.name;
+            option.textContent = column.name;
+            columnSelect.appendChild(option);
+        }
+        const moveButton = makeButton('Move', 'button button-small button-secondary', null, 'submit');
+        moveForm.append(columnSelect, moveButton);
+        moveForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            postFields('/api/cards/move', {
+                cardId: card.id,
+                targetColumn: columnSelect.value,
+            });
+        });
+        cardEl.appendChild(moveForm);
     }
+    return cardEl;
 }
 
-// Connect each button to the function that handles it.
-settingsBtn.addEventListener('click', handleSettingsClick);
-settingsBackBtn.addEventListener('click', handleBack);
-valueBackBtn.addEventListener('click', handleBack);
-incrementBtn.addEventListener('click', handleIncrement);
-decrementBtn.addEventListener('click', handleDecrement);
-settingsSaveBtn.addEventListener('click', handleSettingsSave);
-gotoBtn.addEventListener('click', handleGotoClick);
+function showCardForm(columnEl, columnName) {
+    const form = document.createElement('form');
+    form.className = 'card-form';
+    form.innerHTML = `
+        <label>Title
+            <input name="title" type="text" maxlength="120" required>
+        </label>
+        <label>Description
+            <textarea name="description" rows="3"></textarea>
+        </label>
+        <label>Priority
+            <select name="priority">
+                <option value="HIGH">High</option>
+                <option value="MEDIUM" selected>Medium</option>
+                <option value="LOW">Low</option>
+            </select>
+        </label>
+        <div class="form-actions"></div>
+    `;
+    const buttons = form.querySelector('.form-actions');
+    buttons.append(
+        makeButton('Save Card', 'button button-primary', null, 'submit'),
+        makeButton('Cancel', 'button button-secondary', () => form.remove())
+    );
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const fields = new FormData(form);
+        postFields('/api/cards/add', {
+            column: columnName,
+            title: fields.get('title').toString().trim(),
+            description: fields.get('description').toString(),
+            priority: fields.get('priority').toString(),
+        });
+    });
+    columnEl.insertBefore(form, columnEl.querySelector('.add-card-button'));
+    form.querySelector('input[name="title"]').focus();
+}
 
-showCounterPage();
+function showEditForm(cardEl, card) {
+    cardEl.textContent = '';
+    const form = document.createElement('form');
+    form.className = 'card-form';
+    form.innerHTML = `
+        <label>Title
+            <input name="title" type="text" maxlength="120" required>
+        </label>
+        <label>Description
+            <textarea name="description" rows="3"></textarea>
+        </label>
+        <div class="form-actions"></div>
+    `;
+    form.elements.title.value = card.title;
+    form.elements.description.value = card.description;
+    const buttons = form.querySelector('.form-actions');
+    buttons.append(
+        makeButton('Save Changes', 'button button-primary', null, 'submit'),
+        makeButton('Cancel', 'button button-secondary', loadBoard)
+    );
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        postFields('/api/cards/edit', {
+            cardId: card.id,
+            title: form.elements.title.value.trim(),
+            description: form.elements.description.value,
+        });
+    });
+    cardEl.appendChild(form);
+    form.elements.title.focus();
+}
+
+addColumnBtn.addEventListener('click', () => {
+    const name = window.prompt('Column name:');
+    if (name !== null && name.trim()) {
+        postFields('/api/columns/add', {name: name.trim()});
+    }
+});
+undoBtn.addEventListener('click', () => postFields('/api/undo', {}));
+redoBtn.addEventListener('click', () => postFields('/api/redo', {}));
+
+loadBoard();
