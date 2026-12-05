@@ -14,9 +14,6 @@
             <p class="page-description">Organize work, one card at a time.</p>
         </div>
         <div class="toolbar" aria-label="Board actions">
-            <button id="add-column-btn" class="button button-primary" type="button">
-                + Add Column
-            </button>
             <button id="undo-btn" class="button button-secondary" type="button">
                 Undo
             </button>
@@ -28,7 +25,11 @@
 
     <main>
         <p id="message" class="message" role="status" aria-live="polite"></p>
-        <section id="board" class="board" aria-label="Kanban board"></section>
+        <section id="board" class="board" aria-label="Kanban board">
+            <button id="add-column-btn" class="add-column-button" type="button">
+                + Add another column
+            </button>
+        </section>
     </main>
 
     <script src="/index.js"></script>

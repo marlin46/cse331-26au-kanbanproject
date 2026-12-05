@@ -4,6 +4,7 @@ const addColumnBtn = document.getElementById('add-column-btn');
 const undoBtn = document.getElementById('undo-btn');
 const redoBtn = document.getElementById('redo-btn');
 let draggedCardId = null;
+let activeAddCardForm = null;
 
 function showMessage(message, isError) {
     messageEl.textContent = message || '';
@@ -63,6 +64,10 @@ async function loadBoard() {
 
 function renderBoard(data) {
     boardEl.textContent = '';
+    activeAddCardForm = null;
+    const isEmpty = data.columns.length === 0;
+    boardEl.classList.toggle('board-empty', isEmpty);
+    addColumnBtn.textContent = isEmpty ? '+ Add a column' : '+ Add another column';
     undoBtn.disabled = !data.canUndo;
     redoBtn.disabled = !data.canRedo;
 
@@ -137,27 +142,47 @@ function renderBoard(data) {
         boardEl.appendChild(columnEl);
     }
 
-    if (data.columns.length === 0) {
+    if (isEmpty) {
         const emptyBoard = document.createElement('p');
         emptyBoard.className = 'empty-board';
         emptyBoard.textContent = 'Your board is empty. Add a column to get started.';
         boardEl.appendChild(emptyBoard);
     }
+
+    boardEl.appendChild(addColumnBtn);
 }
 
 function makeCard(card) {
     const cardEl = document.createElement('article');
     cardEl.className = 'task-card';
     cardEl.draggable = true;
+    let dragPreview = null;
     cardEl.addEventListener('dragstart', (event) => {
         draggedCardId = card.id;
         event.dataTransfer.setData('text/plain', String(card.id));
         event.dataTransfer.effectAllowed = 'move';
+        const bounds = cardEl.getBoundingClientRect();
+        dragPreview = cardEl.cloneNode(true);
+        dragPreview.classList.add('drag-preview');
+        dragPreview.style.position = 'fixed';
+        dragPreview.style.left = '-10000px';
+        dragPreview.style.top = '0';
+        dragPreview.style.width = `${bounds.width}px`;
+        document.body.appendChild(dragPreview);
+        event.dataTransfer.setDragImage(
+            dragPreview,
+            event.clientX - bounds.left,
+            event.clientY - bounds.top
+        );
         cardEl.classList.add('dragging-card');
     });
     cardEl.addEventListener('dragend', () => {
         draggedCardId = null;
         cardEl.classList.remove('dragging-card');
+        if (dragPreview) {
+            dragPreview.remove();
+            dragPreview = null;
+        }
         document.querySelectorAll('.column-drop-target').forEach((columnEl) => {
             columnEl.classList.remove('column-drop-target');
         });
@@ -192,6 +217,8 @@ function makeCard(card) {
 }
 
 function showCardForm(columnEl, columnName) {
+    closeActiveAddCardForm();
+
     const addCardBtn = columnEl.querySelector('.add-card-button');
     addCardBtn.disabled = true;
 
@@ -216,10 +243,7 @@ function showCardForm(columnEl, columnName) {
     const buttons = form.querySelector('.form-actions');
     buttons.append(
         makeButton('Add Card', 'button button-primary', null, 'submit'),
-        makeButton('Cancel', 'button button-secondary', () => {
-            form.remove();
-            addCardBtn.disabled = false;
-        })
+        makeButton('Cancel', 'button button-secondary', closeActiveAddCardForm)
     );
     form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -232,7 +256,18 @@ function showCardForm(columnEl, columnName) {
         });
     });
     columnEl.insertBefore(form, columnEl.querySelector('.add-card-button'));
+    activeAddCardForm = {form, addCardBtn};
     form.querySelector('input[name="title"]').focus();
+}
+
+function closeActiveAddCardForm() {
+    if (!activeAddCardForm) {
+        return;
+    }
+
+    activeAddCardForm.form.remove();
+    activeAddCardForm.addCardBtn.disabled = false;
+    activeAddCardForm = null;
 }
 
 function showEditForm(cardEl, card) {
