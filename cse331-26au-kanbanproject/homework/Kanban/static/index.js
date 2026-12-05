@@ -124,7 +124,7 @@ function renderBoard(data) {
             cardsEl.appendChild(emptyMessage);
         } else {
             for (const card of column.cards) {
-                cardsEl.appendChild(makeCard(card, column.name, data.columns));
+                cardsEl.appendChild(makeCard(card));
             }
         }
 
@@ -145,7 +145,7 @@ function renderBoard(data) {
     }
 }
 
-function makeCard(card, currentColumn, columns) {
+function makeCard(card) {
     const cardEl = document.createElement('article');
     cardEl.className = 'task-card';
     cardEl.draggable = true;
@@ -153,16 +153,23 @@ function makeCard(card, currentColumn, columns) {
         draggedCardId = card.id;
         event.dataTransfer.setData('text/plain', String(card.id));
         event.dataTransfer.effectAllowed = 'move';
+        cardEl.classList.add('dragging-card');
     });
     cardEl.addEventListener('dragend', () => {
         draggedCardId = null;
+        cardEl.classList.remove('dragging-card');
         document.querySelectorAll('.column-drop-target').forEach((columnEl) => {
             columnEl.classList.remove('column-drop-target');
         });
     });
 
-    const cardTop = document.createElement('div');
-    cardTop.className = 'card-top';
+    const title = document.createElement('h3');
+    title.className = 'card-title';
+    title.textContent = card.title;
+    const description = document.createElement('p');
+    description.className = 'card-description';
+    description.textContent = card.description || 'No description';
+
     const priority = document.createElement('span');
     priority.className = `priority priority-${card.priority.toLowerCase()}`;
     priority.textContent = card.priority;
@@ -177,43 +184,17 @@ function makeCard(card, currentColumn, columns) {
             }
         })
     );
-    cardTop.append(priority, cardActions);
-
-    const title = document.createElement('h3');
-    title.className = 'card-title';
-    title.textContent = card.title;
-    const description = document.createElement('p');
-    description.className = 'card-description';
-    description.textContent = card.description || 'No description';
-    cardEl.append(cardTop, title, description);
-
-    const otherColumns = columns.filter((column) => column.name !== currentColumn);
-    if (otherColumns.length > 0) {
-        const moveForm = document.createElement('form');
-        moveForm.className = 'move-form';
-        const columnSelect = document.createElement('select');
-        columnSelect.setAttribute('aria-label', `Move ${card.title} to a column`);
-        for (const column of otherColumns) {
-            const option = document.createElement('option');
-            option.value = column.name;
-            option.textContent = column.name;
-            columnSelect.appendChild(option);
-        }
-        const moveButton = makeButton('Move', 'button button-small button-secondary', null, 'submit');
-        moveForm.append(columnSelect, moveButton);
-        moveForm.addEventListener('submit', (event) => {
-            event.preventDefault();
-            postFields('/api/cards/move', {
-                cardId: card.id,
-                targetColumn: columnSelect.value,
-            });
-        });
-        cardEl.appendChild(moveForm);
-    }
+    const cardFooter = document.createElement('div');
+    cardFooter.className = 'card-footer';
+    cardFooter.append(priority, cardActions);
+    cardEl.append(title, description, cardFooter);
     return cardEl;
 }
 
 function showCardForm(columnEl, columnName) {
+    const addCardBtn = columnEl.querySelector('.add-card-button');
+    addCardBtn.disabled = true;
+
     const form = document.createElement('form');
     form.className = 'card-form';
     form.innerHTML = `
@@ -234,8 +215,11 @@ function showCardForm(columnEl, columnName) {
     `;
     const buttons = form.querySelector('.form-actions');
     buttons.append(
-        makeButton('Save Card', 'button button-primary', null, 'submit'),
-        makeButton('Cancel', 'button button-secondary', () => form.remove())
+        makeButton('Add Card', 'button button-primary', null, 'submit'),
+        makeButton('Cancel', 'button button-secondary', () => {
+            form.remove();
+            addCardBtn.disabled = false;
+        })
     );
     form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -291,5 +275,16 @@ addColumnBtn.addEventListener('click', () => {
 });
 undoBtn.addEventListener('click', () => postFields('/api/undo', {}));
 redoBtn.addEventListener('click', () => postFields('/api/redo', {}));
+
+document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) {
+            postFields('/api/redo', {});
+        } else {
+            postFields('/api/undo', {});
+        }
+    }
+});
 
 loadBoard();
