@@ -348,7 +348,39 @@ function showRenameForm(columnName) {
     );
 }
 
-function showEditDialog(title, fieldsMarkup, initializeForm, submitForm) {
+function showAddColumnForm() {
+    showEditDialog(
+        'Add column',
+        `
+        <label>Column name
+            <input name="name" type="text" required>
+        </label>
+        `,
+        (form) => {
+            form.elements.name.addEventListener('input', () => {
+                form.elements.name.setCustomValidity('');
+            });
+        },
+        async (form, formMessage) => {
+            const name = form.elements.name.value.trim();
+            if (!name) {
+                form.elements.name.setCustomValidity('Column name cannot be blank.');
+                form.elements.name.reportValidity();
+                return false;
+            }
+            return postFields('/api/columns/add', {name}, formMessage);
+        },
+        'Add Column'
+    );
+}
+
+function showEditDialog(
+    title,
+    fieldsMarkup,
+    initializeForm,
+    submitForm,
+    submitLabel = 'Save Changes'
+) {
     const dialog = document.createElement('dialog');
     dialog.className = 'edit-dialog';
     dialog.setAttribute('aria-labelledby', 'edit-dialog-title');
@@ -369,7 +401,7 @@ function showEditDialog(title, fieldsMarkup, initializeForm, submitForm) {
     const formMessage = form.querySelector('.form-message');
     const buttons = form.querySelector('.form-actions');
     buttons.append(
-        makeButton('Save Changes', 'button button-primary', null, 'submit'),
+        makeButton(submitLabel, 'button button-primary', null, 'submit'),
         makeButton('Cancel', 'button button-secondary', () => dialog.close())
     );
     form.addEventListener('submit', async (event) => {
@@ -387,10 +419,7 @@ function showEditDialog(title, fieldsMarkup, initializeForm, submitForm) {
 }
 
 addColumnBtn.addEventListener('click', () => {
-    const name = window.prompt('Column name:');
-    if (name !== null && name.trim()) {
-        postFields('/api/columns/add', {name: name.trim()});
-    }
+    showAddColumnForm();
 });
 undoBtn.addEventListener('click', () => postFields('/api/undo', {}));
 redoBtn.addEventListener('click', () => postFields('/api/redo', {}));
