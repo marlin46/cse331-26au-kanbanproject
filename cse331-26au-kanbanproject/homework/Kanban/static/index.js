@@ -34,7 +34,7 @@ async function readJsonResponse(response) {
     return data;
 }
 
-async function postFields(path, fields) {
+async function postFields(path, fields, formMessageEl = null) {
     try {
         const response = await fetch(path, {
             method: 'POST',
@@ -44,9 +44,24 @@ async function postFields(path, fields) {
         const refreshed = await loadBoard();
         if (refreshed) {
             showMessage(data.message);
+            return true;
         }
+        if (formMessageEl) {
+            formMessageEl.textContent = messageEl.textContent;
+            formMessageEl.classList.toggle(
+                'message-error',
+                messageEl.classList.contains('message-error')
+            );
+        }
+        return false;
     } catch (error) {
-        showMessage(error.message || 'Could not reach the server.', true);
+        const message = error.message || 'Could not reach the server.';
+        showMessage(message, true);
+        if (formMessageEl) {
+            formMessageEl.textContent = message;
+            formMessageEl.classList.add('message-error');
+        }
+        return false;
     }
 }
 
@@ -104,13 +119,7 @@ function renderBoard(data) {
         columnActions.className = 'column-actions';
         columnActions.append(
             makeButton('Rename', 'button button-small button-secondary', () => {
-                const newName = window.prompt('New column name:', column.name);
-                if (newName !== null && newName.trim()) {
-                    postFields('/api/columns/rename', {
-                        oldName: column.name,
-                        newName: newName.trim(),
-                    });
-                }
+                showRenameForm(column.name);
             }),
             makeButton('Delete', 'button button-small button-danger', () => {
                 if (window.confirm(`Delete the "${column.name}" column and its cards?`)) {
@@ -202,7 +211,7 @@ function makeCard(card) {
     const cardActions = document.createElement('div');
     cardActions.className = 'card-actions';
     cardActions.append(
-        makeButton('Edit', 'text-button', () => showEditForm(cardEl, card)),
+        makeButton('Edit', 'text-button', () => showEditForm(card)),
         makeButton('Delete', 'text-button text-button-danger', () => {
             if (window.confirm(`Delete "${card.title}"?`)) {
                 postFields('/api/cards/delete', {cardId: card.id});
@@ -219,8 +228,9 @@ function makeCard(card) {
 function showCardForm(columnEl, columnName) {
     closeActiveAddCardForm();
 
-    const addCardBtn = columnEl.querySelector('.add-card-button');
-    addCardBtn.disabled = true;
+    boardEl.querySelectorAll('.add-card-button').forEach((button) => {
+        button.disabled = true;
+    });
 
     const form = document.createElement('form');
     form.className = 'card-form';
@@ -256,7 +266,7 @@ function showCardForm(columnEl, columnName) {
         });
     });
     columnEl.insertBefore(form, columnEl.querySelector('.add-card-button'));
-    activeAddCardForm = {form, addCardBtn};
+    activeAddCardForm = {form};
     form.querySelector('input[name="title"]').focus();
 }
 
@@ -266,40 +276,114 @@ function closeActiveAddCardForm() {
     }
 
     activeAddCardForm.form.remove();
-    activeAddCardForm.addCardBtn.disabled = false;
+    boardEl.querySelectorAll('.add-card-button').forEach((button) => {
+        button.disabled = false;
+    });
     activeAddCardForm = null;
 }
 
-function showEditForm(cardEl, card) {
-    cardEl.textContent = '';
-    const form = document.createElement('form');
-    form.className = 'card-form';
-    form.innerHTML = `
+function validateActiveAddCardForm() {
+    if (!activeAddCardForm) {
+        return true;
+    }
+
+    const titleInput = activeAddCardForm.form.elements.title;
+    if (!titleInput.value.trim()) {
+        titleInput.value = '';
+        titleInput.reportValidity();
+        return false;
+    }
+    return true;
+}
+
+function showEditForm(card) {
+    showEditDialog(
+        'Edit card',
+        `
         <label>Title
             <input name="title" type="text" maxlength="120" required>
         </label>
         <label>Description
             <textarea name="description" rows="3"></textarea>
         </label>
-        <div class="form-actions"></div>
-    `;
-    form.elements.title.value = card.title;
-    form.elements.description.value = card.description;
-    const buttons = form.querySelector('.form-actions');
-    buttons.append(
-        makeButton('Save Changes', 'button button-primary', null, 'submit'),
-        makeButton('Cancel', 'button button-secondary', loadBoard)
-    );
-    form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        postFields('/api/cards/edit', {
+        `,
+        (form) => {
+            form.elements.title.value = card.title;
+            form.elements.description.value = card.description;
+        },
+        async (form, formMessage) => postFields('/api/cards/edit', {
             cardId: card.id,
             title: form.elements.title.value.trim(),
             description: form.elements.description.value,
-        });
+        }, formMessage)
+    );
+}
+
+function showRenameForm(columnName) {
+    showEditDialog(
+        'Rename column',
+        `
+        <label>Column name
+            <input name="name" type="text" required>
+        </label>
+        `,
+        (form) => {
+            form.elements.name.value = columnName;
+            form.elements.name.addEventListener('input', () => {
+                form.elements.name.setCustomValidity('');
+            });
+        },
+        async (form, formMessage) => {
+            const newName = form.elements.name.value.trim();
+            if (!newName) {
+                form.elements.name.setCustomValidity('Column name cannot be blank.');
+                form.elements.name.reportValidity();
+                return false;
+            }
+            return postFields('/api/columns/rename', {
+                oldName: columnName,
+                newName,
+            }, formMessage);
+        }
+    );
+}
+
+function showEditDialog(title, fieldsMarkup, initializeForm, submitForm) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'edit-dialog';
+    dialog.setAttribute('aria-labelledby', 'edit-dialog-title');
+
+    const heading = document.createElement('h2');
+    heading.id = 'edit-dialog-title';
+    heading.textContent = title;
+
+    const form = document.createElement('form');
+    form.className = 'card-form edit-form';
+    form.innerHTML = `
+        ${fieldsMarkup}
+        <p class="form-message" role="status" aria-live="polite"></p>
+        <div class="form-actions"></div>
+    `;
+    initializeForm(form);
+
+    const formMessage = form.querySelector('.form-message');
+    const buttons = form.querySelector('.form-actions');
+    buttons.append(
+        makeButton('Save Changes', 'button button-primary', null, 'submit'),
+        makeButton('Cancel', 'button button-secondary', () => dialog.close())
+    );
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (await submitForm(form, formMessage) && dialog.open) {
+            dialog.close();
+        }
     });
-    cardEl.appendChild(form);
-    form.elements.title.focus();
+
+    dialog.append(heading, form);
+    dialog.addEventListener('close', () => dialog.remove());
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    form.querySelector('input').focus();
 }
 
 addColumnBtn.addEventListener('click', () => {
@@ -312,8 +396,14 @@ undoBtn.addEventListener('click', () => postFields('/api/undo', {}));
 redoBtn.addEventListener('click', () => postFields('/api/redo', {}));
 
 document.addEventListener('keydown', (event) => {
+    if (document.querySelector('dialog[open]')) {
+        return;
+    }
     if (event.ctrlKey && event.key.toLowerCase() === 'z') {
         event.preventDefault();
+        if (!validateActiveAddCardForm()) {
+            return;
+        }
         if (event.shiftKey) {
             postFields('/api/redo', {});
         } else {
@@ -321,5 +411,21 @@ document.addEventListener('keydown', (event) => {
         }
     }
 });
+
+function blockInvalidAddCardAction(event) {
+    if (
+        !activeAddCardForm
+        || activeAddCardForm.form.contains(event.target)
+        || document.querySelector('dialog[open]')
+        || validateActiveAddCardForm()
+    ) {
+        return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+}
+
+document.addEventListener('click', blockInvalidAddCardAction, true);
+document.addEventListener('dragstart', blockInvalidAddCardAction, true);
 
 loadBoard();

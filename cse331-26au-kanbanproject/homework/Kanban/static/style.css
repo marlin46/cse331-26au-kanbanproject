@@ -414,6 +414,45 @@ main {
     resize: vertical;
 }
 
+.edit-dialog {
+    width: min(440px, calc(100vw - 32px));
+    max-width: none;
+    padding: 22px;
+    border: 1px solid #c5d1dc;
+    border-radius: 10px;
+    color: #23364a;
+    background: #fff;
+    box-shadow: 0 12px 36px #263f5638;
+}
+
+.edit-dialog::backdrop {
+    background: #23364a80;
+}
+
+.edit-dialog h2 {
+    margin: 0 0 16px;
+    color: #2d4357;
+    font-size: 1.15rem;
+}
+
+.edit-dialog .card-form {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+}
+
+.form-message {
+    min-height: 18px;
+    margin: 0;
+    color: #526a7f;
+    font-size: 0.8rem;
+}
+
+.form-message.message-error {
+    font-weight: 600;
+}
+
 .form-actions {
     flex-wrap: wrap;
 }
