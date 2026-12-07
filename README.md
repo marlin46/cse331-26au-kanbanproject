@@ -27,12 +27,12 @@ You should see this when the empty Kanban Board loads automatically.
 
 The source code is also available at:
 
-https://github.com/<your-username>/<repo-name>
+https://github.com/marlin46/cse331-26au-kanbanproject
 
 The project may be downloaded by cloning the repository:
 
 ```bash
-git clone https://github.com/<your-username>/<repo-name>.git
+git clone https://github.com/marlin46/cse331-26au-kanbanproject.git
 
 
 # App Walkthrough
