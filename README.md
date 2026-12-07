@@ -33,6 +33,7 @@ The project may be downloaded by cloning the repository:
 
 ```bash
 git clone https://github.com/marlin46/cse331-26au-kanbanproject.git
+```
 
 
 # App Walkthrough
