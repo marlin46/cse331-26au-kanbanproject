@@ -23,7 +23,16 @@ Then, open `http://localhost:7070` in a web browser.
 
 You should see this when the empty Kanban Board loads automatically.
 
+### GitHub Repository
 
+The source code is also available at:
+
+https://github.com/<your-username>/<repo-name>
+
+The project may be downloaded by cloning the repository:
+
+```bash
+git clone https://github.com/<your-username>/<repo-name>.git
 
 
 # App Walkthrough
