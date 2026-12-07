@@ -23,6 +23,9 @@ Then, open `http://localhost:7070` in a web browser.
 
 You should see this when the empty Kanban Board loads automatically.
 
+
+
+
 # App Walkthrough
 
 ## Creating a Column
@@ -37,7 +40,7 @@ You should see this when the empty Kanban Board loads automatically.
 
 ## Deleting a Column
 1. Click the __Delete__ button on a column.
-2. Confirm the deletion. The column and all of it's cards will be removed.
+2. Confirm the deletion. The column and all of its cards will be removed.
 
 ## Creating a Card
 1. Click __+ Add Card__ at the bottom of the column.
@@ -81,6 +84,42 @@ If multiple cards have the same priority, they are ordered by their card ID. Eac
 
 ## Error Messages
 If an undo/redo cannot be completed, a message will appear at the top of the page explaining the problem and the board will remain unchanged.
+
+# Changes Since the Proposal
+The core design remained largely unchanged from the proposal. Cards are still implemented as immutable objects, while PriorityColumn, KanbanBoard, and BoardHistory remain mutable ADTs. A few UX/UI changes occured rather than the core design:
+
+- Card creation is inline within columns. The user must fill out the Title field before moving on. It cannot interact with all other buttons with the interface except for the Card form itself.
+- Card editing, column creation, column renaming are performed through modal dialogs.
+- Deleting cards/columns requires confirmation through a popup dialog to prevent accidental deletion.
+- Keyboard shortcuts were added for Undo/Redo in addition to the buttons:
+    - Ctrl + Z for undo
+    - Ctrl + Shift + Z for redo
+- The final interface uses a Trello-inspired board layout while remaining implemented entirely with HTML, CSS, and vanilla 2005-JavaScript.
+
+# AI Tools Used
+
+AI tools were used during the development of this project.
+
+## GitHub Copilot
+
+GitHub Copilot was used to:
+
+- Suggest implementations for the frontend HTML, CSS, and JavaScript.
+- Suggest implementations for the web application backend.
+- Generate initial drafts of some JUnit specification tests.
+- Suggest refactorings and code organization improvements.
+
+## Microsoft Copilot
+
+Microsoft Copilot was used to:
+
+- Review specification test coverage and identify missing testing partitions.
+- Explain Java, JUnit, HTML, CSS, and JavaScript concepts during development.
+- Assist with debugging and implementation decisions.
+- Help draft portions of the README documentation.
+
+All AI-generated content was reviewed, modified when necessary, tested, and integrated by the author before submission.
+
 
 
 
