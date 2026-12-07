@@ -105,7 +105,104 @@ public class KanbanBoardSpecTest {
     assertEquals(new Priority(PriorityType.HIGH), updated.getPriority());
   }
 
-  // SECTION III: PriorityColumn Constructor and getName
+  // SECTION III: Card observer methods
+  //
+  // Observer methods report the card's id, title, description, and priority.
+
+  // TEST III.1: testCardGetId
+  // HOW IT MEETS SPEC:
+  // getId reports the card ID supplied during construction.
+  @Test
+  public void testCardGetId() {
+    Card card = new CardImpl.Builder(
+        9, "Observe", new Priority(PriorityType.HIGH)).build();
+
+    assertEquals(9, card.getId());
+  }
+
+  // TEST III.2: testCardGetTitle
+  // HOW IT MEETS SPEC:
+  // getTitle reports the card title supplied during construction.
+  @Test
+  public void testCardGetTitle() {
+    Card card = new CardImpl.Builder(
+        10, "Observer title", new Priority(PriorityType.HIGH)).build();
+
+    assertEquals("Observer title", card.getTitle());
+  }
+
+  // TEST III.3: testCardGetDescription
+  // HOW IT MEETS SPEC:
+  // getDescription reports the description supplied during construction.
+  @Test
+  public void testCardGetDescription() {
+    Card card = new CardImpl.Builder(
+        11, "Observe", new Priority(PriorityType.HIGH))
+        .description("Observer description")
+        .build();
+
+    assertEquals("Observer description", card.getDescription());
+  }
+
+  // TEST III.4: testCardGetPriority
+  // HOW IT MEETS SPEC:
+  // getPriority reports the priority supplied during construction.
+  @Test
+  public void testCardGetPriority() {
+    Priority priority = new Priority(PriorityType.LOW);
+    Card card = new CardImpl.Builder(12, "Observe", priority).build();
+
+    assertEquals(priority, card.getPriority());
+  }
+
+
+  // SECTION IV: PriorityColumn observer methods
+  //
+  // Each PriorityColumn observer is tested independently.
+
+  // TEST IV.1: testPriorityColumnGetName
+  // HOW IT MEETS SPEC:
+  // getName reports the name supplied during construction.
+  @Test
+  public void testPriorityColumnGetName() {
+    PriorityColumn column = new PriorityColumnImpl("Doing");
+
+    assertEquals("Doing", column.getName());
+  }
+
+  // TEST IV.2: testPriorityColumnContainsCard
+  // HOW IT MEETS SPEC:
+  // containsCard reports whether the requested ID is present.
+  @Test
+  public void testPriorityColumnContainsCard() {
+    PriorityColumn column = new PriorityColumnImpl("Doing");
+    Card card = new CardImpl.Builder(
+        13, "Observe", new Priority(PriorityType.MEDIUM)).build();
+    column.addCard(card);
+
+    assertTrue(column.containsCard(13));
+    assertFalse(column.containsCard(14));
+  }
+
+  // TEST IV.3: testPriorityColumnGetCards
+  // HOW IT MEETS SPEC:
+  // getCards returns the cards in order and does not expose a mutable list.
+  @Test
+  public void testPriorityColumnGetCards() {
+    PriorityColumn column = new PriorityColumnImpl("Doing");
+    Card high = new CardImpl.Builder(
+        14, "High", new Priority(PriorityType.HIGH)).build();
+    Card low = new CardImpl.Builder(
+        15, "Low", new Priority(PriorityType.LOW)).build();
+    column.addCard(low);
+    column.addCard(high);
+
+    List<Card> cards = column.getCards();
+    assertEquals(List.of(high, low), cards);
+    assertThrows(UnsupportedOperationException.class, cards::clear);
+  }
+
+  // SECTION V: PriorityColumn Constructor and getName observer
   //
   // Branch Coverage requires tests for an empty column and a populated column.
   // Loop Coverage for getName: getName has no loops.
@@ -113,7 +210,7 @@ public class KanbanBoardSpecTest {
   // observable, but the following tests exercise empty and populated column
   // partitions for getCards and containsCard.
 
-  // TEST III.1: testEmptyPriorityColumn
+  // TEST V.1: testEmptyPriorityColumn
   // HOW IT MEETS SPEC:
   // A newly constructed column has the requested name and contains no cards.
   // Loop Coverage: containsCard has 0 iterations.
@@ -127,7 +224,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION IV: PriorityColumn.addCard
+  // SECTION VI: PriorityColumn.addCard
   //
   // Branch Coverage is achieved with an empty column, one card, and multiple
   // cards. Separate priority partitions verify HIGH, MEDIUM, and LOW insertion.
@@ -138,7 +235,7 @@ public class KanbanBoardSpecTest {
   //   - 1 iteration: a one-card column
   //   - >1 iterations: a multiple-card column
 
-  // TEST IV.1: testAddOneCard
+  // TEST VI.1: testAddOneCard
   // HOW IT MEETS SPEC:
   // addCard inserts a card into an empty column. This covers the 1-card
   // partition and exactly 1 loop iteration for contains/observer operations.
@@ -156,7 +253,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(card), column.getCards());
   }
 
-  // TEST IV.2: testAddHighMediumLow
+  // TEST VI.2: testAddHighMediumLow
   // HOW IT MEETS SPEC:
   // Cards in a column must be strictly ordered from HIGH to MEDIUM to LOW.
   // Loop Coverage: insertion/checking involves more than 1 card.
@@ -177,7 +274,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(high, medium, low), column.getCards());
   }
 
-  // TEST IV.3: testAddEqualPrioritySortedById
+  // TEST VI.3: testAddEqualPrioritySortedById
   // HOW IT MEETS SPEC:
   // Equal-priority cards are ordered by ascending card ID, independent of
   // insertion order.
@@ -198,7 +295,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(highOne, highFive, highNine), column.getCards());
   }
 
-  // SECTION V: PriorityColumn.removeCard
+  // SECTION VII: PriorityColumn.removeCard
   //
   // Branch Coverage requires removal of a present card and removal of an
   // absent card. The specification makes absence throw NoSuchElementException
@@ -209,7 +306,7 @@ public class KanbanBoardSpecTest {
   //   - 1 iteration: target is the first card
   //   - >1 iterations: target follows earlier cards or is absent
 
-  // TEST V.1: testRemoveCard
+  // TEST VII.1: testRemoveCard
   // HOW IT MEETS SPEC:
   // removeCard removes and returns the card with the specified ID.
   // Loop Coverage: removal iterates through the target card.
@@ -225,7 +322,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(), column.getCards());
   }
 
-  // TEST V.2: testRemoveCardPreservesOrder
+  // TEST VII.2: testRemoveCardPreservesOrder
   // HOW IT MEETS SPEC:
   // Removing a middle card preserves the relative order of all remaining cards.
   // Loop Coverage: the implementation search iterates more than 1 time.
@@ -246,7 +343,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(first, third), column.getCards());
   }
 
-  // TEST V.3: testRemoveMissingCard
+  // TEST VII.3: testRemoveMissingCard
   // HOW IT MEETS SPEC:
   // A missing card is a NoSuchElementException partition. The column remains
   // unchanged after the failed operation.
@@ -266,7 +363,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(one, two), column.getCards());
   }
 
-  // TEST V.4: testRemoveMissingCardFromEmptyColumn
+  // TEST VII.4: testRemoveMissingCardFromEmptyColumn
   // HOW IT MEETS SPEC:
   // Removing a missing card from an empty column throws
   // NoSuchElementException and leaves the column empty.
@@ -281,7 +378,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION VI: PriorityColumn.containsCard and getCards
+  // SECTION VIII: PriorityColumn.containsCard and getCards observers
   //
   // Branch Coverage requires present and absent card partitions.
   // Loop Coverage:
@@ -291,7 +388,7 @@ public class KanbanBoardSpecTest {
   //
   // getCards is observed as an unmodifiable list.
 
-  // TEST VI.1: testContainsCardPresentAndAbsent
+  // TEST VIII.1: testContainsCardPresentAndAbsent
   // HOW IT MEETS SPEC:
   // containsCard reports true for a present ID and false for an absent ID.
   // Loop Coverage: present searches cover 1 and >1 iterations across cards.
@@ -308,7 +405,7 @@ public class KanbanBoardSpecTest {
     assertFalse(column.containsCard(99));
   }
 
-  // TEST VI.2: testGetCardsIsUnmodifiable
+  // TEST VIII.2: testGetCardsIsUnmodifiable
   // HOW IT MEETS SPEC:
   // getCards returns an unmodifiable list. A mutation attempt must not alter
   // the column.
@@ -326,7 +423,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION VII: PriorityColumn.rename
+  // SECTION IX: PriorityColumn.rename
   //
   // Branch Coverage requires renaming an empty column and renaming a populated
   // column while preserving its cards and priority-sorted order.
@@ -335,7 +432,7 @@ public class KanbanBoardSpecTest {
   //   - 0 iterations: renaming an empty column
   //   - >1 iterations: renaming a multiple-card column
 
-  // TEST VII.1: testRenamePriorityColumnEmpty
+  // TEST IX.1: testRenamePriorityColumnEmpty
   // HOW IT MEETS SPEC:
   // rename changes the name of an empty column.
   // Loop Coverage: the card sequence executes 0 iterations.
@@ -349,7 +446,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(), column.getCards());
   }
 
-  // TEST VII.2: testRenamePriorityColumnPreservesCards
+  // TEST IX.2: testRenamePriorityColumnPreservesCards
   // HOW IT MEETS SPEC:
   // rename changes the column name while preserving every card and the
   // priority-sorted order.
@@ -370,7 +467,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(high, low), column.getCards());
   }
 
-  // TEST VII.3: testRenamePriorityColumnOneCard
+  // TEST IX.3: testRenamePriorityColumnOneCard
   // HOW IT MEETS SPEC:
   // rename changes the column name without changing a one-card column.
   // Loop Coverage: the column card/check loop executes exactly 1 time.
@@ -388,7 +485,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION VIII: KanbanBoard Constructor and addColumn
+  // SECTION X: KanbanBoard Constructor and addColumn
   //
   // Branch Coverage requires an empty board, a first column, and appending
   // additional columns. Unique-name behavior follows the public specification.
@@ -398,7 +495,7 @@ public class KanbanBoardSpecTest {
   //   - 1 iteration: one-column board
   //   - >1 iterations: multiple-column board
 
-  // TEST VIII.1: testEmptyKanbanBoard
+  // TEST X.1: testEmptyKanbanBoard
   // HOW IT MEETS SPEC:
   // A new board has no columns.
   // Loop Coverage: getColumns iterates 0 times.
@@ -409,7 +506,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(), board.getColumns());
   }
 
-  // TEST VIII.2: testAddOneColumn
+  // TEST X.2: testAddOneColumn
   // HOW IT MEETS SPEC:
   // addColumn appends a new empty column.
   // Loop Coverage: getColumns iterates exactly 1 time.
@@ -426,7 +523,7 @@ public class KanbanBoardSpecTest {
         board.getColumns().get(0).getCards());
   }
 
-  // TEST VIII.3: testAddMultipleColumnsPreservesOrder
+  // TEST X.3: testAddMultipleColumnsPreservesOrder
   // HOW IT MEETS SPEC:
   // addColumn appends columns in left-to-right insertion order.
   // Loop Coverage: getColumns iterates more than 1 time.
@@ -442,7 +539,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // SECTION IX: KanbanBoard.renameColumn
+  // SECTION XI: KanbanBoard.renameColumn
   //
   // Branch Coverage requires first/middle/last location, same-name no-op,
   // and missing-column behavior. The middle-column test is especially important
@@ -452,7 +549,7 @@ public class KanbanBoardSpecTest {
   //   - 1 iteration: one-column rename
   //   - >1 iterations: middle or last rename in a larger sequence
 
-  // TEST IX.1: testRenameMiddleColumnPreservesPositionAndCards
+  // TEST XI.1: testRenameMiddleColumnPreservesPositionAndCards
   // HOW IT MEETS SPEC:
   // Renaming a middle column keeps it in the same position and keeps every card
   // in that column.
@@ -482,7 +579,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(card), inProgress.getCards());
   }
 
-  // TEST IX.2: testRenameColumnToSameName
+  // TEST XI.2: testRenameColumnToSameName
   // HOW IT MEETS SPEC:
   // oldName.equals(newName) has no effect.
   @Test
@@ -498,7 +595,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST IX.3: testRenameMissingColumn
+  // TEST XI.3: testRenameMissingColumn
   // HOW IT MEETS SPEC:
   // No column named oldName is a NoSuchElementException partition.
   @Test
@@ -510,7 +607,7 @@ public class KanbanBoardSpecTest {
         () -> board.renameColumn("Missing", "New"));
   }
 
-  // TEST IX.6: testRenameMissingColumnOnEmptyBoard
+  // TEST XI.4: testRenameMissingColumnOnEmptyBoard
   // HOW IT MEETS SPEC:
   // Renaming a missing column on an empty board throws
   // NoSuchElementException.
@@ -523,7 +620,7 @@ public class KanbanBoardSpecTest {
         () -> board.renameColumn("Missing", "New"));
   }
 
-  // TEST IX.4: testRenameOnlyColumn
+  // TEST XI.5: testRenameOnlyColumn
   // HOW IT MEETS SPEC:
   // Renaming the sole column changes only its name and preserves its position.
   // Loop Coverage: renameColumn iteration executes exactly 1 time.
@@ -539,14 +636,14 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // SECTION X: KanbanBoard.removeColumn
+  // SECTION XII: KanbanBoard.removeColumn
   //
   // Branch Coverage requires removing first, middle, and last columns.
   // Loop Coverage:
   //   - 1 iteration: only remaining column
   //   - >1 iterations: board has multiple columns
 
-  // TEST X.1: testRemoveFirstColumn
+  // TEST XII.1: testRemoveFirstColumn
   // HOW IT MEETS SPEC:
   // Removing the left-most column leaves the remaining display order unchanged.
   @Test
@@ -563,7 +660,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST X.2: testRemoveMiddleColumn
+  // TEST XII.2: testRemoveMiddleColumn
   // HOW IT MEETS SPEC:
   // Removing a middle column leaves the first and last columns in order.
   @Test
@@ -580,7 +677,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST X.3: testRemoveLastColumn
+  // TEST XII.3: testRemoveLastColumn
   // HOW IT MEETS SPEC:
   // Removing the right-most column leaves earlier columns unchanged.
   @Test
@@ -597,7 +694,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST X.4: testRemoveColumnRemovesCards
+  // TEST XII.4: testRemoveColumnRemovesCards
   // HOW IT MEETS SPEC:
   // Removing a column removes every card contained in that column.
   @Test
@@ -615,7 +712,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST X.5: testRemoveMissingColumn
+  // TEST XII.5: testRemoveMissingColumn
   // HOW IT MEETS SPEC:
   // A missing column is a NoSuchElementException partition.
   @Test
@@ -628,7 +725,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XI: KanbanBoard.createCard
+  // SECTION XIII: KanbanBoard.createCard
   //
   // Branch Coverage requires the first card, additional cards, destination
   // column found, missing destination, and all priority partitions.
@@ -638,7 +735,7 @@ public class KanbanBoardSpecTest {
   //   - 1 iteration: one existing card
   //   - >1 iterations: multiple existing cards
 
-  // TEST XI.1: testCreateFirstCard
+  // TEST XIII.1: testCreateFirstCard
   // HOW IT MEETS SPEC:
   // The first card receives ID 1 and is inserted into the requested column.
   // Loop Coverage: destination card sequence has 0 iterations before insertion.
@@ -657,7 +754,7 @@ public class KanbanBoardSpecTest {
         board.getColumns().get(0).getCards());
   }
 
-  // TEST XI.2: testCreateUniqueIdsAndSort
+  // TEST XIII.2: testCreateUniqueIdsAndSort
   // HOW IT MEETS SPEC:
   // Fresh IDs are positive and unique. The resulting column is priority-sorted
   // and uses ascending ID for equal priorities.
@@ -682,7 +779,7 @@ public class KanbanBoardSpecTest {
         board.getColumns().get(0).getCards());
   }
 
-  // TEST XI.3: testCreateCardInOneOfManyColumns
+  // TEST XIII.3: testCreateCardInOneOfManyColumns
   // HOW IT MEETS SPEC:
   // A card is inserted only into the named destination.
   // Loop Coverage: destination search executes more than 1 iteration.
@@ -704,7 +801,7 @@ public class KanbanBoardSpecTest {
         board.getColumns().get(2).getCards());
   }
 
-  // TEST XI.4: testCreateCardMissingColumn
+  // TEST XIII.4: testCreateCardMissingColumn
   // HOW IT MEETS SPEC:
   // A missing destination column is a NoSuchElementException partition.
   @Test
@@ -718,7 +815,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XII: KanbanBoard.editCard
+  // SECTION XIV: KanbanBoard.editCard
   //
   // Branch Coverage requires card found and card missing. It also requires
   // cards found in the first and later columns.
@@ -729,7 +826,7 @@ public class KanbanBoardSpecTest {
   //   - 1 iteration: card is in the first column
   //   - >1 iterations: card is in a later column
 
-  // TEST XII.1: testEditCard
+  // TEST XIV.1: testEditCard
   // HOW IT MEETS SPEC:
   // Editing updates title and description while preserving ID, priority, and
   // placement.
@@ -753,7 +850,7 @@ public class KanbanBoardSpecTest {
     assertEquals(new Priority(PriorityType.MEDIUM), edited.getPriority());
   }
 
-  // TEST XII.3: testEditCardInFirstColumn
+  // TEST XIV.2: testEditCardInFirstColumn
   // HOW IT MEETS SPEC:
   // Editing a card in the first column updates its text while preserving
   // ID, priority, and column placement.
@@ -778,7 +875,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(), board.getColumns().get(1).getCards());
   }
 
-  // TEST XII.2: testEditMissingCard
+  // TEST XIV.3: testEditMissingCard
   // HOW IT MEETS SPEC:
   // A missing card is a NoSuchElementException partition.
   // Loop Coverage: the column-search loop executes 0 times on a board
@@ -792,7 +889,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XIII: KanbanBoard.moveCard
+  // SECTION XV: KanbanBoard.moveCard
   //
   // Branch Coverage requires moving between columns, moving to the same
   // column, missing card, and missing destination. The same-column partition
@@ -803,7 +900,7 @@ public class KanbanBoardSpecTest {
   //   - 1 iteration: source is the first column
   //   - >1 iterations: source is a later column
 
-  // TEST XIII.1: testMoveCardBetweenColumns
+  // TEST XV.1: testMoveCardBetweenColumns
   // HOW IT MEETS SPEC:
   // Move removes the card from the source and inserts it into the destination.
   // Loop Coverage: source search iterates exactly 1 time.
@@ -824,7 +921,7 @@ public class KanbanBoardSpecTest {
         board.getColumns().get(2).getCards());
   }
 
-  // TEST XIII.2: testMoveCardToSameColumn
+  // TEST XV.2: testMoveCardToSameColumn
   // HOW IT MEETS SPEC:
   // Moving a card to the column containing it has no effect.
   @Test
@@ -840,7 +937,7 @@ public class KanbanBoardSpecTest {
         board.getColumns().get(0).getCards());
   }
 
-  // TEST XIII.3: testMoveCardMaintainsPrioritySort
+  // TEST XV.3: testMoveCardMaintainsPrioritySort
   // HOW IT MEETS SPEC:
   // A moved card is inserted in the destination's priority-sorted position.
   @Test
@@ -862,7 +959,7 @@ public class KanbanBoardSpecTest {
         board.getColumns().get(1).getCards());
   }
 
-  // TEST XIII.4: testMoveMissingCard
+  // TEST XV.4: testMoveMissingCard
   // HOW IT MEETS SPEC:
   // A missing card is a NoSuchElementException partition.
   @Test
@@ -874,7 +971,7 @@ public class KanbanBoardSpecTest {
         () -> board.moveCard(999, "Todo"));
   }
 
-  // TEST XIII.5: testMoveToMissingColumn
+  // TEST XV.5: testMoveToMissingColumn
   // HOW IT MEETS SPEC:
   // A missing destination is a NoSuchElementException partition.
   @Test
@@ -888,7 +985,7 @@ public class KanbanBoardSpecTest {
         () -> board.moveCard(card.getId(), "Missing"));
   }
 
-  // TEST XIII.6: testMoveCardInLaterColumn
+  // TEST XV.6: testMoveCardInLaterColumn
   // HOW IT MEETS SPEC:
   // A card in a later source column moves to the destination column.
   // Loop Coverage: source search executes more than 1 iteration.
@@ -908,7 +1005,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XIV: KanbanBoard.deleteCard
+  // SECTION XVI: KanbanBoard.deleteCard
   //
   // Branch Coverage requires deleting a present card and a missing card.
   // Loop Coverage:
@@ -916,7 +1013,7 @@ public class KanbanBoardSpecTest {
   //   - 1 iteration: card is in the first column
   //   - >1 iterations: card is in a later column
 
-  // TEST XIV.1: testDeleteCard
+  // TEST XVI.1: testDeleteCard
   // HOW IT MEETS SPEC:
   // Delete removes the card from whichever column contains it.
   // Loop Coverage: later-column deletion scans more than 1 column.
@@ -934,7 +1031,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(), board.getColumns().get(1).getCards());
   }
 
-  // TEST XIV.2: testDeleteMissingCard
+  // TEST XVI.2: testDeleteMissingCard
   // HOW IT MEETS SPEC:
   // A missing card is a NoSuchElementException partition.
   @Test
@@ -946,7 +1043,7 @@ public class KanbanBoardSpecTest {
         () -> board.deleteCard(999));
   }
 
-  // TEST XIV.3: testDeleteCardFromEmptyBoard
+  // TEST XVI.3: testDeleteCardFromEmptyBoard
   // HOW IT MEETS SPEC:
   // Deleting a card from a board with no columns throws
   // NoSuchElementException.
@@ -959,7 +1056,7 @@ public class KanbanBoardSpecTest {
         () -> board.deleteCard(1));
   }
 
-  // TEST XIV.4: testDeleteCardFromFirstColumn
+  // TEST XVI.4: testDeleteCardFromFirstColumn
   // HOW IT MEETS SPEC:
   // Deleting a card from the first column removes it completely.
   // Loop Coverage: deleteCard column loop executes exactly 1 time.
@@ -978,7 +1075,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XV: KanbanBoard.getColumns and copy
+  // SECTION XVII: KanbanBoard.getColumns observer and copy
   //
   // getColumns is unmodifiable and copy is independent of the original.
   // Loop Coverage:
@@ -986,7 +1083,7 @@ public class KanbanBoardSpecTest {
   //   - 1 iteration: one column
   //   - >1 iterations: multiple columns
 
-  // TEST XV.1: testGetColumnsIsUnmodifiable
+  // TEST XVII.1: testGetColumnsIsUnmodifiable
   // HOW IT MEETS SPEC:
   // The returned list cannot be changed. An attempted clear leaves the board
   // with the original column.
@@ -1003,7 +1100,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST XV.3: testCopyIsIndependent
+  // TEST XVII.2: testCopyIsIndependent
   // HOW IT MEETS SPEC:
   // copy creates independent columns and cards. Mutating the original after
   // copying does not mutate the copy.
@@ -1029,7 +1126,7 @@ public class KanbanBoardSpecTest {
         copy.getColumns().get(0).getCards().get(0).getTitle());
   }
 
-  // TEST XV.4: testCopyMultipleCardsInOneColumn
+  // TEST XVII.3: testCopyMultipleCardsInOneColumn
   // HOW IT MEETS SPEC:
   // copy independently copies every card in every column.
   // Loop Coverage: outer copy loop executes more than 1 time; one inner
@@ -1051,7 +1148,7 @@ public class KanbanBoardSpecTest {
         copy.getColumns().get(1).getCards());
   }
 
-  // TEST XV.5: testCopyEmptyBoard
+  // TEST XVII.4: testCopyEmptyBoard
   // HOW IT MEETS SPEC:
   // copy of an empty board returns an independent empty board.
   // Loop Coverage: copy's board-column loop executes 0 times.
@@ -1064,7 +1161,7 @@ public class KanbanBoardSpecTest {
     assertEquals(List.of(), copy.getColumns());
   }
 
-  // TEST XV.6: testCopyOneColumn
+  // TEST XVII.5: testCopyOneColumn
   // HOW IT MEETS SPEC:
   // copy returns an independent board with the same one-column structure.
   // Loop Coverage: copy's board-column loop executes exactly 1 time.
@@ -1081,12 +1178,12 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XVI: BoardHistory Constructor
+  // SECTION XVIII: BoardHistory Constructor
   //
   // Branch Coverage requires no undo and no redo in the initial state.
   // Loop Coverage: empty undo/redo stacks contain 0 entries.
 
-  // TEST XVI.1: testHistoryInitialState
+  // TEST XVIII.1: testHistoryInitialState
   // HOW IT MEETS SPEC:
   // History starts with the copied initial board and neither undo nor redo.
   @Test
@@ -1104,7 +1201,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST XVI.2: testInitialSnapshotIsDefensive
+  // TEST XVIII.2: testInitialSnapshotIsDefensive
   // HOW IT MEETS SPEC:
   // The history constructor snapshots the initial board. Mutating the original
   // board later does not mutate history.
@@ -1121,7 +1218,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST XVI.3: testHistoryInitialEmptyState
+  // TEST XVIII.3: testHistoryInitialEmptyState
   // HOW IT MEETS SPEC:
   // BoardHistory may initialize from an empty board while preserving it
   // as a defensive snapshot.
@@ -1138,7 +1235,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XVII: BoardHistory.recordState
+  // SECTION XIX: BoardHistory.recordState
   //
   // Branch Coverage requires recording the first state and recording after undo.
   // Recording after undo must clear redo history.
@@ -1148,7 +1245,7 @@ public class KanbanBoardSpecTest {
   //   - 1 entry: one undo entry
   //   - >1 entries: repeated recording
 
-  // TEST XVII.1: testRecordOneState
+  // TEST XIX.1: testRecordOneState
   // HOW IT MEETS SPEC:
   // recordState pushes the previous state to undo and makes newState current.
   // Loop Coverage: undo stack changes from 0 to 1 entry.
@@ -1169,7 +1266,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST XVII.2: testRecordStateAfterUndoClearsRedo
+  // TEST XIX.2: testRecordStateAfterUndoClearsRedo
   // HOW IT MEETS SPEC:
   // Recording a new state after undo starts a new branch and clears redo history.
   @Test
@@ -1193,7 +1290,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST XVII.3: testRecordStateDefensiveCopy
+  // TEST XIX.3: testRecordStateDefensiveCopy
   // HOW IT MEETS SPEC:
   // recordState stores a snapshot, so later changes to newState do not alter
   // history.
@@ -1214,14 +1311,14 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XVIII: BoardHistory.getCurrentState
+  // SECTION XX: BoardHistory.getCurrentState observer
   //
   // Branch Coverage: a current snapshot is always available.
   // getCurrentState returns a defensive copy.
   //
   // Loop Coverage: copying a board can iterate 0, 1, or >1 times.
 
-  // TEST XVIII.1: testGetCurrentStateDefensiveCopy
+  // TEST XX.1: testGetCurrentStateDefensiveCopy
   // HOW IT MEETS SPEC:
   // Mutating a returned current state does not mutate history.
   @Test
@@ -1239,36 +1336,55 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XIX: BoardHistory.canUndo and canRedo
+  // SECTION XXI: BoardHistory.canUndo and canRedo observers
   //
   // Branch Coverage requires both true and false outcomes for canUndo and
   // canRedo.
   // Loop Coverage: stack lengths of 0, 1, and >1 are exercised.
 
-  // TEST XIX.1: testCanUndoAndCanRedoPartitions
+  // TEST XXI.1: testCanUndoPartitions
   // HOW IT MEETS SPEC:
-  // Initial state has neither undo nor redo. After recordState, undo is true.
-  // After undo, redo is true.
+  // canUndo is false initially, true after recording a state, and false again
+  // after undo restores the initial state.
   @Test
-  public void testCanUndoAndCanRedoPartitions() {
+  public void testCanUndoPartitions() {
     KanbanBoard s0 = new KanbanBoardImpl();
     BoardHistory history = new BoardHistoryImpl(s0);
     assertFalse(history.canUndo());
-    assertFalse(history.canRedo());
 
     KanbanBoard s1 = s0.copy();
     s1.addColumn("Todo");
     history.recordState(s1);
     assertTrue(history.canUndo());
-    assertFalse(history.canRedo());
 
     history.undo();
     assertFalse(history.canUndo());
+  }
+
+  // TEST XXI.2: testCanRedoPartitions
+  // HOW IT MEETS SPEC:
+  // canRedo is false initially, true after undo, and false after recording a
+  // new state clears the redo history.
+  @Test
+  public void testCanRedoPartitions() {
+    KanbanBoard s0 = new KanbanBoardImpl();
+    BoardHistory history = new BoardHistoryImpl(s0);
+    assertFalse(history.canRedo());
+
+    KanbanBoard s1 = s0.copy();
+    s1.addColumn("Todo");
+    history.recordState(s1);
+    history.undo();
     assertTrue(history.canRedo());
+
+    KanbanBoard s2 = s0.copy();
+    s2.addColumn("Alternative");
+    history.recordState(s2);
+    assertFalse(history.canRedo());
   }
 
 
-  // SECTION XX: BoardHistory.undo
+  // SECTION XXII: BoardHistory.undo
   //
   // Branch Coverage requires no undo and 1 or multiple available undo states.
   // Loop Coverage:
@@ -1276,7 +1392,7 @@ public class KanbanBoardSpecTest {
   //   - 1: one undo entry
   //   - >1: multiple undo entries
 
-  // TEST XX.1: testUndoOneEntry
+  // TEST XXII.1: testUndoOneEntry
   // HOW IT MEETS SPEC:
   // undo restores the previous state and makes the reverted state available
   // for redo.
@@ -1295,7 +1411,7 @@ public class KanbanBoardSpecTest {
     assertTrue(history.canRedo());
   }
 
-  // TEST XX.2: testUndoMultipleEntries
+  // TEST XXII.2: testUndoMultipleEntries
   // HOW IT MEETS SPEC:
   // Multiple undo operations restore states in reverse recording order.
   // Loop Coverage: undo stack contains >1 entries.
@@ -1317,7 +1433,7 @@ public class KanbanBoardSpecTest {
         history.undo().getColumns());
   }
 
-  // TEST XX.3: testUndoDefensiveReturnedState
+  // TEST XXII.3: testUndoDefensiveReturnedState
   // HOW IT MEETS SPEC:
   // undo returns a defensive copy. Mutating the returned state does not alter
   // history.
@@ -1339,7 +1455,7 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XXI: BoardHistory.redo
+  // SECTION XXIII: BoardHistory.redo
   //
   // Branch Coverage requires no redo and 1 or multiple available redo states.
   // Loop Coverage:
@@ -1347,7 +1463,7 @@ public class KanbanBoardSpecTest {
   //   - 1: one redo entry
   //   - >1: multiple redo entries
 
-  // TEST XXI.1: testRedoOneEntry
+  // TEST XXIII.1: testRedoOneEntry
   // HOW IT MEETS SPEC:
   // redo reapplies the most recently undone state and moves it back to undo.
   @Test
@@ -1365,7 +1481,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST XXI.2: testRedoMultipleEntries
+  // TEST XXIII.2: testRedoMultipleEntries
   // HOW IT MEETS SPEC:
   // Repeated redo operations reapply states in forward recording order.
   // Loop Coverage: redo stack contains >1 entries.
@@ -1390,7 +1506,7 @@ public class KanbanBoardSpecTest {
             .map(PriorityColumn::getName).toList());
   }
 
-  // TEST XXI.3: testRedoDefensiveReturnedState
+  // TEST XXIII.3: testRedoDefensiveReturnedState
   // HOW IT MEETS SPEC:
   // redo returns a defensive copy.
   @Test
@@ -1412,13 +1528,13 @@ public class KanbanBoardSpecTest {
   }
 
 
-  // SECTION XXII: Large slow-check state transitions
+  // SECTION XXIV: Large slow-check state transitions
   //
   // slow_checks is used for large boards and long undo/redo chains.
   // These tests exercise more-than-one loop partitions and repeated history
   // transitions.
 
-  // TEST XXII.1: testLargeBoardAndLongHistory
+  // TEST XXIV.1: testLargeBoardAndLongHistory
   // HOW IT MEETS SPEC:
   // Repeated creation, movement, editing, and history operations preserve
   // observable board and history behavior at a larger scale.
