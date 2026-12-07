@@ -1403,6 +1403,24 @@ public class KanbanBoardSpecTest {
   //   - 1: one undo entry
   //   - >1: multiple undo entries
 
+    // TEST XXII.0: testUndoUnavailable
+    // HOW IT MEETS SPEC:
+    // When no undo state exists, undo throws NoSuchElementException.
+    // This covers the true branch of !canUndo().
+
+    @Test
+    public void testUndoUnavailable() {
+
+        KanbanBoard initial = new KanbanBoardImpl();
+
+        BoardHistory history = new BoardHistoryImpl(initial);
+
+        assertFalse(history.canUndo());
+
+        assertThrows(NoSuchElementException.class,
+            history::undo);
+    }
+
   // TEST XXII.1: testUndoOneEntry
   // HOW IT MEETS SPEC:
   // undo restores the previous state and makes the reverted state available
@@ -1473,6 +1491,25 @@ public class KanbanBoardSpecTest {
   //   - 0: no redo entry
   //   - 1: one redo entry
   //   - >1: multiple redo entries
+
+    // TEST XXIII.0: testRedoUnavailable
+    // HOW IT MEETS SPEC:
+    // When no redo state is available, redo throws
+    // NoSuchElementException. This covers the true branch of
+    // !canRedo().
+
+    @Test
+    public void testRedoUnavailable() {
+
+        KanbanBoard initial = new KanbanBoardImpl();
+
+        BoardHistory history = new BoardHistoryImpl(initial);
+
+        assertFalse(history.canRedo());
+
+        assertThrows(NoSuchElementException.class,
+            history::redo);
+    }
 
   // TEST XXIII.1: testRedoOneEntry
   // HOW IT MEETS SPEC:
