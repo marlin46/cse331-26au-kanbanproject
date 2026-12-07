@@ -388,6 +388,17 @@ public class KanbanBoardSpecTest {
   //
   // getCards is observed as an unmodifiable list.
 
+// TEST VIII.0: testContainsCardEmptyColumn
+//containsCard reports false for an empty column and thus has no first ID.
+//Loo coverage: searches cover 0 iteration across cards
+    @Test
+    public void testContainsCardEmptyColumn() {
+
+    PriorityColumn column = new PriorityColumnImpl("Todo");
+
+    assertFalse(column.containsCard(1));
+    }
+
   // TEST VIII.1: testContainsCardPresentAndAbsent
   // HOW IT MEETS SPEC:
   // containsCard reports true for a present ID and false for an absent ID.
